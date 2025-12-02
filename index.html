@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Ghost Admin Tool</title>
+    <style>
+        body {
+            background-color: #121212;
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: #1e1e1e;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.7);
+            width: 350px;
+            text-align: center;
+            border: 1px solid #333;
+        }
+        h2 { margin-top: 0; color: #007acc; }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 15px 0;
+            background: #2d2d2d;
+            border: 1px solid #444;
+            color: #fff;
+            font-size: 18px;
+            text-align: center;
+            border-radius: 6px;
+            outline: none;
+            box-sizing: border-box;
+        }
+        input:focus { border-color: #007acc; }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #007acc;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover { background: #005f9e; }
+        button:disabled { background: #444; cursor: not-allowed; }
+
+        #result {
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 32px;
+            font-weight: bold;
+            color: #4caf50;
+            letter-spacing: 2px;
+            cursor: pointer;
+            min-height: 40px;
+        }
+        .status { font-size: 12px; color: #888; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>קבלת קוד נגדי</h2>
+    <div style="font-size:14px; color:#aaa; margin-bottom:10px;">הכנס את קוד המערכת שקיבלתם:</div>
+    
+    <input type="number" id="challengeInput" placeholder="לדוגמה: 48291" onkeypress="handleEnter(event)">
+    
+    <button id="btnAction" onclick="fetchCode()">קבל קוד נגדי</button>
+    
+    <div id="result" title="לחץ להעתקה" onclick="copyCode()"></div>
+    <div id="statusMsg" class="status"></div>
+</div>
+
+<script>
+
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxUm7nqN_ZH7qWRGP_8RX5KUgRzdH_8EaQqzfCrxF4z1kC-JHZ4WJYnpfLu7tbtVWV4/exec";
+
+    async function fetchCode() {
+        const input = document.getElementById('challengeInput');
+        const btn = document.getElementById('btnAction');
+        const resultDiv = document.getElementById('result');
+        const statusDiv = document.getElementById('statusMsg');
+        
+        const code = input.value.trim();
+        
+        if (!code) {
+            statusDiv.innerText = "נא להזין מספר";
+            statusDiv.style.color = "red";
+            return;
+        }
+
+        resultDiv.innerText = "...";
+        statusDiv.innerText = "מתחבר לשרת...";
+        statusDiv.style.color = "#888";
+        btn.disabled = true;
+
+        try {
+            const response = await fetch(GOOGLE_SCRIPT_URL + "?code=" + code);
+            
+            if (!response.ok) throw new Error("Network response was not ok");
+            
+            const unlockCode = await response.text();
+            
+            resultDiv.innerText = unlockCode;
+            statusDiv.innerText = "לחץ על הקוד להעתקה";
+            statusDiv.style.color = "#4caf50";
+            
+        } catch (error) {
+            console.error(error);
+            resultDiv.innerText = "Error";
+            statusDiv.innerText = "שגיאה בתקשורת. בדוק אינטרנט או את ה-URL.";
+            statusDiv.style.color = "red";
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function copyCode() {
+        const text = document.getElementById('result').innerText;
+        if (text && text !== "..." && text !== "Error") {
+            navigator.clipboard.writeText(text);
+            document.getElementById('statusMsg').innerText = "הועתק ללוח!";
+        }
+    }
+
+    function handleEnter(e) {
+        if (e.key === 'Enter') fetchCode();
+    }
+</script>
+
+</body>
+</html>
